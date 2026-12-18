@@ -245,10 +245,10 @@ def render_orientation_comparison(ceiling) -> None:
     selected_axis = getattr(getattr(ceiling, "layout", None), "profile_axis", "u")
     with ui.row().classes('w-full items-center gap-2 q-mt-md'):
         ui.icon('swap_vert').classes('text-primary text-xl')
-        ui.label("Orientación de perfiles del techo").classes('text-subtitle2 q-ma-none')
+        ui.label("Orientación de perfiles del techo (automática)").classes('text-subtitle2 q-ma-none')
         ui.icon('info_outline').classes('text-grey-6 cursor-help text-base').tooltip(
-            "Compara las dos orientaciones posibles. La fila marcada «seleccionada» es la que se usa en el cálculo; "
-            "puedes cambiarla en Datos → Techo → Orientación perfiles."
+            "Compara las dos orientaciones posibles. La fila marcada «seleccionada» es la elegida automáticamente "
+            "priorizando menos barras de perfil y menos piezas de placa."
         )
     columns = [
         {"name": "orientacion", "label": "Orientación", "field": "orientacion", "align": "left"},

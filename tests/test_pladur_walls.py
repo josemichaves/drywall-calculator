@@ -91,16 +91,16 @@ def test_pladur_ceiling_board_and_t45_lines():
     room = RoomInput(width=3.0, length=4.0, height=2.6, brand=Manufacturer.PLADUR)
     result = engine.calculate(room)[0]
     # Techo por defecto: T-45 1x13 a 400 mm, cuelgues cada 1,10 m.
-    # Automático evita empalmes: 11 líneas de 3 m -> 11 barras de 3,6 m.
-    assert result.ceiling is not None and result.ceiling.layout.profile_axis == "v"
+    # Automático prioriza menos perfiles: 9 barras a lo largo frente a 11 a lo ancho.
+    assert result.ceiling is not None and result.ceiling.layout.profile_axis == "u"
     t45 = _by_key(result, "perfil_pladur_t45")
-    assert t45.purchase_qty == 11
-    assert abs(t45.theoretical - 33.0) < 1e-6
-    assert result.ceiling.profile_splices == 0
-    assert "empalme_pladur_t45" not in {l.key for l in result.lines}
+    assert t45.purchase_qty == 9
+    assert abs(t45.theoretical - 32.0) < 1e-6
+    assert result.ceiling.profile_splices == 8
+    assert _by_key(result, "empalme_pladur_t45").purchase_qty == 8
     hangers = _by_key(result, "cuelgue_pladur_t45")
-    assert hangers.theoretical == 44
-    assert hangers.purchase_qty == 47  # 44 * 1,05 = 46,2 -> 47
+    assert hangers.theoretical == 40
+    assert hangers.purchase_qty == 42  # 40 * 1,05 = 42
     boards = _by_key(result, "placa_pladur_12_5_2_5_estandar")
     assert boards.purchase_qty == 5  # 12 m² * 1,10 / (1,2*2,5) = 4,4 -> 5
 

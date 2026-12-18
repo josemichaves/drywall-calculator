@@ -577,7 +577,7 @@ def index() -> None:
                             ui.label(caption).classes('text-caption text-grey-7')
                         ui.label(
                             f"{result.ceiling.note} · Se usan placas completas y solo se corta el remate; la "
-                            "orientación se elige automáticamente para usar el mayor número de placas enteras. "
+                            "orientación se elige automáticamente para usar menos perfiles y placas. "
                             "Cada placa lleva su medida de corte en mm (ancho × largo)."
                         ).classes('text-caption text-grey-7')
                         for note in ceiling_notes(result.ceiling):
@@ -664,7 +664,7 @@ def index() -> None:
         if notify:
             ui.notify(f"Cálculo actualizado ({len(calculations)} habitación(es))", type='positive')
 
-    with ui.header(elevated=True).classes('app-header items-center justify-between px-6 py-3'):
+    with ui.header(elevated=True, fixed=False).classes('app-header items-center justify-between px-6 py-3'):
         with ui.row().classes('items-center gap-3'):
             ui.avatar('construction', color='white', text_color='primary', rounded=True)
             with ui.column().classes('gap-0'):

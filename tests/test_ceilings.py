@@ -90,18 +90,20 @@ def test_pladur_registrable_tr_grid():
 def test_placo_f530_continuous():
     room = RoomInput(width=3.0, length=4.0, height=2.6, brand=Manufacturer.PLACO)
     result = engine.calculate(room)[0]
-    # Automático prioriza evitar empalmes: elige perfiles a lo ancho (3 m),
-    # 8 líneas -> 8 barras de 3 m sin empalmes.
-    assert result.ceiling is not None and result.ceiling.layout.profile_axis == "v"
-    assert result.ceiling.profile_splices == 0
+    # Automático prioriza menos perfiles: elige perfiles a lo largo (4 m),
+    # 5 líneas -> 7 barras de 3 m (con 5 empalmes) frente a 8 barras a lo ancho.
+    assert result.ceiling is not None and result.ceiling.layout.profile_axis == "u"
+    assert result.ceiling.profile_splices == 5
     f530 = _by_key(result, "perfil_placo_f530")
-    assert f530.purchase_qty == 8
-    assert abs(f530.theoretical - 24.0) < 1e-6
-    assert "empalme_placo_f530" not in {l.key for l in result.lines}
+    assert f530.purchase_qty == 7
+    assert abs(f530.theoretical - 20.0) < 1e-6
+    union = _by_key(result, "empalme_placo_f530")
+    assert union.purchase_qty == 5
+    assert "F-530" in union.name
 
     hangers = _by_key(result, "cuelgue_placo_f530")
-    assert hangers.theoretical == 32
-    assert hangers.purchase_qty == 34  # 32 * 1,05 -> 33,6 -> 34
+    assert hangers.theoretical == 25
+    assert hangers.purchase_qty == 27  # 25 * 1,05 -> 26,25 -> 27
 
     boards = _by_key(result, "placa_placo_12_5_2_5_estandar")
     assert boards.purchase_qty == 5  # 12 m² * 1,10 / 3 m² = 4,4 -> 5
@@ -214,16 +216,16 @@ def test_ceiling_whole_boards_and_stagger_example():
     )
     result = engine.calculate(room)[0]
     assert result.ceiling is not None
+    # Ambas orientaciones usan 7 barras; se elige la de menos piezas de perfil (u).
+    assert result.ceiling.layout.profile_axis == "u"
+    options = {o.axis: o for o in result.ceiling.orientations}
+    assert options["u"].profile_bars == options["v"].profile_bars == 7
+    assert options["u"].profile_pieces < options["v"].profile_pieces
     panel = result.ceiling.layout.layers[0]
-    rows = tuple(round(r, 6) for r in panel.rows)
-    assert rows == (1.2, 1.2, 0.6)
+    assert tuple(round(r, 6) for r in panel.rows) == (2.0, 1.0)
     cols = [tuple(round(c, 6) for c in row) for row in panel.row_columns]
-    # Fila 1: dos placas enteras 200×120
-    assert cols[0] == (2.0, 2.0)
-    # Fila 2: contrapeada 100 + 200 + 100
-    assert cols[1] == (1.0, 2.0, 1.0)
-    # Fila 3: resto de 0,6 m con placas de 200×60
-    assert cols[2] == (2.0, 2.0)
+    assert cols[0] == (1.2, 1.2, 1.2, 0.4)
+    assert cols[1] == (0.6, 1.2, 1.2, 1.0)
     assert not [c for c in result.checks if c.level is IssueLevel.ERROR]
 
 
@@ -350,7 +352,7 @@ def test_techo_4x2_compara_orientaciones_y_empalmes():
     )
     auto = engine.calculate(base)[0]
     assert auto.ceiling is not None
-    assert auto.ceiling.layout.profile_axis == "v"  # 2 m: sin empalmes
+    assert auto.ceiling.layout.profile_axis == "u"  # 4 barras frente a 7 a lo ancho
     options = {o.axis: o for o in auto.ceiling.orientations}
     assert set(options) == {"u", "v"}
     # A lo largo (4 m): 3 perfiles -> 4 barras y 3 empalmes.
@@ -361,9 +363,13 @@ def test_techo_4x2_compara_orientaciones_y_empalmes():
     assert options["v"].profile_splices == 0
     assert options["v"].profile_bars == 7
     assert options["v"].full_boards == 2
-    assert auto.ceiling.profile_splices == 0
-    assert "empalme_placo_f530" not in {l.key for l in auto.lines}
-    assert any(c.level is IssueLevel.OK and c.title == "Perfiles sin empalmes" for c in auto.checks)
+    assert auto.ceiling.profile_splices == 3
+    auto_union = _by_key(auto, "empalme_placo_f530")
+    assert auto_union.purchase_qty == 3
+    assert auto_union.name == "Pieza de empalme F-530"
+    assert options["u"].board_pieces == 4
+    assert options["v"].board_pieces == 5
+    assert any(c.level is IssueLevel.WARNING and c.title == "Perfiles con empalmes" for c in auto.checks)
 
     forced = engine.calculate(
         replace(base, ceiling=replace(base.ceiling, profile_orientation="u"))
