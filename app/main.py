@@ -121,6 +121,9 @@ body { background: var(--v2-bg); color: var(--v2-ink); }
 .material-table thead tr { background: #f8fafc; }
 .material-table th { font-weight: 600; color: #334155; }
 .action-button { box-shadow: 0 8px 20px rgba(15, 118, 110, .25); }
+.app-footer { display: flex; justify-content: center; padding: 22px 0 8px; }
+.app-footer a { color: #64748b; font-size: 12px; text-decoration: none; letter-spacing: .01em; }
+.app-footer a:hover { color: var(--v2-primary); text-decoration: underline; }
 .legend-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
 .legend-item { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #475569; }
 .legend-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
@@ -747,6 +750,12 @@ def index() -> None:
             refresh_all()
         last_saved["value"] = _encode(state_to_dict(state))
         ui.timer(3.0, autosave, immediate=False)
+        ui.html(
+            '<a href="https://github.com/josemichaves" target="_blank" rel="noopener noreferrer">'
+            'Created with ❤️ by Josemi Chaves and AI'
+            '</a>',
+            sanitize=False,
+        ).classes('app-footer w-full')
 
 
 def _server_config() -> tuple[str, int, str]:
