@@ -665,6 +665,20 @@ def _build_room_content(room: RoomState, assumptions: Assumptions) -> None:
                 "Continuo simple: Placo F-530 o Pladur T-45. Registrable 600×600: Placo Quick-Lock® tipo A o Pladur TR."
             )
             ui.select(
+                {
+                    "auto": "Automático",
+                    "u": "Perfiles a lo largo · placas a lo ancho",
+                    "v": "Perfiles a lo ancho · placas a lo largo",
+                },
+                label="Orientación placas/perfiles",
+                value=ce.profile_orientation,
+                on_change=lambda e: setattr(ce, "profile_orientation", e.value),
+            ).props('outlined dense').classes('w-64').tooltip(
+                "Orientación de placas y perfiles para esta habitación. En Automático se elige la que evita "
+                "empalmes y usa menos piezas de placa. Puedes forzar perfiles a lo largo o a lo ancho; "
+                "las placas se colocan perpendiculares a los perfiles."
+            )
+            ui.select(
                 {"auto": "Automático", "400": "400 mm", "500": "500 mm", "600": "600 mm"},
                 label="Modulación",
                 value=_mod_value(ce.modulation_m),

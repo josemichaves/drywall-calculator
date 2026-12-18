@@ -108,8 +108,12 @@ def test_pladur_ceiling_board_and_t45_lines():
     errors = [c for c in result.checks if c.level is IssueLevel.ERROR]
     assert not errors, [f"{c.title}: {c.detail}" for c in errors]
 
-    # La configuración manual antigua se ignora: sigue eligiendo la automática.
+    # El selector manual por habitación fuerza la otra orientación.
     forced = engine.calculate(
         replace(room, ceiling=replace(room.ceiling, profile_orientation="u"))
     )[0]
-    assert forced.ceiling is not None and forced.ceiling.layout.profile_axis == "v"
+    assert forced.ceiling is not None and forced.ceiling.layout.profile_axis == "u"
+    assert _by_key(forced, "perfil_pladur_t45").purchase_qty == 9
+    assert abs(_by_key(forced, "perfil_pladur_t45").theoretical - 32.0) < 1e-6
+    assert _by_key(forced, "empalme_pladur_t45").purchase_qty == 8
+    assert _by_key(forced, "cuelgue_pladur_t45").theoretical == 40

@@ -110,11 +110,15 @@ def test_placo_f530_continuous():
     errors = [c for c in result.checks if c.level is IssueLevel.ERROR]
     assert not errors, [f"{c.title}: {c.detail}" for c in errors]
 
-    # La configuración manual antigua se ignora: sigue eligiendo la automática.
+    # El selector manual por habitación sí fuerza la otra orientación.
     forced = engine.calculate(
         replace(room, ceiling=replace(room.ceiling, profile_orientation="u"))
     )[0]
-    assert forced.ceiling is not None and forced.ceiling.layout.profile_axis == "v"
+    assert forced.ceiling is not None and forced.ceiling.layout.profile_axis == "u"
+    assert _by_key(forced, "perfil_placo_f530").purchase_qty == 7
+    assert abs(_by_key(forced, "perfil_placo_f530").theoretical - 20.0) < 1e-6
+    assert _by_key(forced, "empalme_placo_f530").purchase_qty == 5
+    assert _by_key(forced, "cuelgue_placo_f530").theoretical == 25
 
 
 def test_placo_ceiling_two_layers_staggers_and_counts_boards():
@@ -360,15 +364,25 @@ def test_techo_4x2_compara_orientaciones_y_empalmes():
     assert "empalme_placo_f530" not in {l.key for l in auto.lines}
     assert any(c.level is IssueLevel.OK and c.title == "Perfiles sin empalmes" for c in auto.checks)
 
-    # La configuración manual antigua no impone la orientación.
+    # El selector manual por habitación fuerza perfiles a lo largo.
     forced = engine.calculate(
         replace(base, ceiling=replace(base.ceiling, profile_orientation="u"))
     )[0]
-    assert forced.ceiling is not None and forced.ceiling.layout.profile_axis == "v"
+    assert forced.ceiling is not None and forced.ceiling.layout.profile_axis == "u"
+    assert _by_key(forced, "empalme_placo_f530").purchase_qty == 3
+    assert any(c.level is IssueLevel.WARNING and c.title == "Perfiles con empalmes" for c in forced.checks)
 
-    pladur = engine.calculate(replace(base, brand=Manufacturer.PLADUR))[0]
-    assert pladur.ceiling is not None and pladur.ceiling.layout.profile_axis == "v"
-    assert "empalme_pladur_t45" not in {l.key for l in pladur.lines}
+    pladur = engine.calculate(
+        replace(base, brand=Manufacturer.PLADUR, ceiling=replace(base.ceiling, profile_orientation="u"))
+    )[0]
+    assert pladur.ceiling is not None and pladur.ceiling.layout.profile_axis == "u"
+    pladur_union = _by_key(pladur, "empalme_pladur_t45")
+    assert pladur_union.name == "Pieza de empalme Pladur® T-45"
+    assert pladur_union.purchase_qty == 4
+
+    pladur_auto = engine.calculate(replace(base, brand=Manufacturer.PLADUR))[0]
+    assert pladur_auto.ceiling is not None and pladur_auto.ceiling.layout.profile_axis == "v"
+    assert "empalme_pladur_t45" not in {l.key for l in pladur_auto.lines}
 
 
 
