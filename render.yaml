@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: drywall-calculator
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: STORAGE_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false

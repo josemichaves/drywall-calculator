@@ -1,0 +1,1 @@
+"""Reglas y catálogos de los fabricantes, con su referencia al manual."""

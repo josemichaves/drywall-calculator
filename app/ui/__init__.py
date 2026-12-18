@@ -1,0 +1,1 @@
+"""Interfaz NiceGUI de la calculadora."""

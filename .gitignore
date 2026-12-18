@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Entorno virtual
+.venv/
+venv/
+
+# Pruebas
+.pytest_cache/
+
+# Persistencia local de NiceGUI (proyectos del navegador)
+.nicegui/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+
+# Documentos de referencia (no se versionan)
+*.pdf
+docs/manuales/
+# Variables de entorno locales
+.env
+.env.*
+!.env.example
