@@ -248,7 +248,7 @@ def render_orientation_comparison(ceiling) -> None:
         ui.label("Orientación de perfiles del techo (automática)").classes('text-subtitle2 q-ma-none')
         ui.icon('info_outline').classes('text-grey-6 cursor-help text-base').tooltip(
             "Compara las dos orientaciones posibles. La fila marcada «seleccionada» es la elegida automáticamente "
-            "priorizando menos barras de perfil y menos piezas de placa."
+            "priorizando menos empalmes y después menos piezas de placa y menos perfiles."
         )
     columns = [
         {"name": "orientacion", "label": "Orientación", "field": "orientacion", "align": "left"},

@@ -90,42 +90,31 @@ def test_pladur_registrable_tr_grid():
 def test_placo_f530_continuous():
     room = RoomInput(width=3.0, length=4.0, height=2.6, brand=Manufacturer.PLACO)
     result = engine.calculate(room)[0]
-    # Automático prioriza menos perfiles: elige perfiles a lo largo (4 m),
-    # 5 líneas -> 7 barras de 3 m (con 5 empalmes) frente a 8 barras a lo ancho.
-    assert result.ceiling is not None and result.ceiling.layout.profile_axis == "u"
-    assert result.ceiling.profile_splices == 5
+    # Automático prioriza evitar empalmes: elige perfiles a lo ancho (3 m).
+    # 8 líneas de 3 m -> 8 barras de 3 m sin empalmes, frente a 7 barras y 5 empalmes.
+    assert result.ceiling is not None and result.ceiling.layout.profile_axis == "v"
+    assert result.ceiling.profile_splices == 0
     f530 = _by_key(result, "perfil_placo_f530")
-    assert f530.purchase_qty == 7
-    assert abs(f530.theoretical - 20.0) < 1e-6
-    union = _by_key(result, "empalme_placo_f530")
-    assert union.purchase_qty == 5
-    assert "F-530" in union.name
+    assert f530.purchase_qty == 8
+    assert abs(f530.theoretical - 24.0) < 1e-6
+    assert "empalme_placo_f530" not in {l.key for l in result.lines}
+    assert any(c.level is IssueLevel.OK and c.title == "Perfiles sin empalmes" for c in result.checks)
 
     hangers = _by_key(result, "cuelgue_placo_f530")
-    assert hangers.theoretical == 25
-    assert hangers.purchase_qty == 27  # 25 * 1,05 -> 26,25 -> 27
+    assert hangers.theoretical == 32
+    assert hangers.purchase_qty == 34  # 32 * 1,05 -> 33,6 -> 34
 
     boards = _by_key(result, "placa_placo_12_5_2_5_estandar")
-    assert boards.purchase_qty == 5  # 12 m² * 1,10 / 3 m² = 4,4 -> 5
+    assert boards.purchase_qty == 5
 
     errors = [c for c in result.checks if c.level is IssueLevel.ERROR]
     assert not errors, [f"{c.title}: {c.detail}" for c in errors]
 
-    # Forzando perfiles a lo largo: 5 líneas de 4 m -> 7 barras y 5 empalmes.
+    # La configuración manual antigua se ignora: sigue eligiendo la automática.
     forced = engine.calculate(
-        replace(
-            room,
-            ceiling=replace(room.ceiling, profile_orientation="u"),
-        )
+        replace(room, ceiling=replace(room.ceiling, profile_orientation="u"))
     )[0]
-    assert forced.ceiling is not None and forced.ceiling.layout.profile_axis == "u"
-    assert _by_key(forced, "perfil_placo_f530").purchase_qty == 7
-    assert abs(_by_key(forced, "perfil_placo_f530").theoretical - 20.0) < 1e-6
-    union = _by_key(forced, "empalme_placo_f530")
-    assert union.purchase_qty == 5
-    assert "F-530" in union.name
-    assert _by_key(forced, "cuelgue_placo_f530").theoretical == 25
-    assert any(c.level is IssueLevel.WARNING and "empalmes" in c.title.lower() for c in forced.checks)
+    assert forced.ceiling is not None and forced.ceiling.layout.profile_axis == "v"
 
 
 def test_placo_ceiling_two_layers_staggers_and_counts_boards():
@@ -216,16 +205,18 @@ def test_ceiling_whole_boards_and_stagger_example():
     )
     result = engine.calculate(room)[0]
     assert result.ceiling is not None
-    # Ambas orientaciones usan 7 barras; se elige la de menos piezas de perfil (u).
-    assert result.ceiling.layout.profile_axis == "u"
+    # Ambas orientaciones usan 7 barras; se elige v porque no necesita empalmes.
+    assert result.ceiling.layout.profile_axis == "v"
     options = {o.axis: o for o in result.ceiling.orientations}
     assert options["u"].profile_bars == options["v"].profile_bars == 7
-    assert options["u"].profile_pieces < options["v"].profile_pieces
+    assert options["v"].profile_splices == 0 < options["u"].profile_splices
     panel = result.ceiling.layout.layers[0]
-    assert tuple(round(r, 6) for r in panel.rows) == (2.0, 1.0)
+    rows = tuple(round(r, 6) for r in panel.rows)
+    assert rows == (1.2, 1.2, 0.6)
     cols = [tuple(round(c, 6) for c in row) for row in panel.row_columns]
-    assert cols[0] == (1.2, 1.2, 1.2, 0.4)
-    assert cols[1] == (0.6, 1.2, 1.2, 1.0)
+    assert cols[0] == (2.0, 2.0)
+    assert cols[1] == (1.0, 2.0, 1.0)
+    assert cols[2] == (2.0, 2.0)
     assert not [c for c in result.checks if c.level is IssueLevel.ERROR]
 
 
@@ -352,45 +343,75 @@ def test_techo_4x2_compara_orientaciones_y_empalmes():
     )
     auto = engine.calculate(base)[0]
     assert auto.ceiling is not None
-    assert auto.ceiling.layout.profile_axis == "u"  # 4 barras frente a 7 a lo ancho
+    assert auto.ceiling.layout.profile_axis == "v"  # 2 m: sin empalmes
     options = {o.axis: o for o in auto.ceiling.orientations}
     assert set(options) == {"u", "v"}
     # A lo largo (4 m): 3 perfiles -> 4 barras y 3 empalmes.
     assert options["u"].profile_splices == 3
     assert options["u"].profile_bars == 4
     assert options["u"].full_boards == 3
+    assert options["u"].board_pieces == 4
     # A lo ancho (2 m): 7 perfiles -> 7 barras y 0 empalmes.
     assert options["v"].profile_splices == 0
     assert options["v"].profile_bars == 7
     assert options["v"].full_boards == 2
-    assert auto.ceiling.profile_splices == 3
-    auto_union = _by_key(auto, "empalme_placo_f530")
-    assert auto_union.purchase_qty == 3
-    assert auto_union.name == "Pieza de empalme F-530"
-    assert options["u"].board_pieces == 4
     assert options["v"].board_pieces == 5
-    assert any(c.level is IssueLevel.WARNING and c.title == "Perfiles con empalmes" for c in auto.checks)
+    assert auto.ceiling.profile_splices == 0
+    assert "empalme_placo_f530" not in {l.key for l in auto.lines}
+    assert any(c.level is IssueLevel.OK and c.title == "Perfiles sin empalmes" for c in auto.checks)
 
+    # La configuración manual antigua no impone la orientación.
     forced = engine.calculate(
         replace(base, ceiling=replace(base.ceiling, profile_orientation="u"))
     )[0]
-    assert forced.ceiling is not None and forced.ceiling.layout.profile_axis == "u"
-    union = _by_key(forced, "empalme_placo_f530")
-    assert union.purchase_qty == 3
-    assert union.name == "Pieza de empalme F-530"
-    assert any(c.level is IssueLevel.WARNING and c.title == "Perfiles con empalmes" for c in forced.checks)
-    # La comparativa sigue mostrando la alternativa sin empalmes.
-    forced_options = {o.axis: o for o in forced.ceiling.orientations}
-    assert forced_options["v"].profile_splices == 0
-    assert forced_options["u"].profile_bars == 4
+    assert forced.ceiling is not None and forced.ceiling.layout.profile_axis == "v"
 
-    pladur = engine.calculate(
-        replace(
-            base,
-            brand=Manufacturer.PLADUR,
-            ceiling=replace(base.ceiling, profile_orientation="u"),
-        )
-    )[0]
-    pladur_union = _by_key(pladur, "empalme_pladur_t45")
-    assert pladur_union.name == "Pieza de empalme Pladur® T-45"
-    assert pladur_union.purchase_qty == 4
+    pladur = engine.calculate(replace(base, brand=Manufacturer.PLADUR))[0]
+    assert pladur.ceiling is not None and pladur.ceiling.layout.profile_axis == "v"
+    assert "empalme_pladur_t45" not in {l.key for l in pladur.lines}
+
+
+
+def test_techo_1_10x12_evita_perfil_unico_y_corta_placas_completas():
+    assumptions = replace(Assumptions(), board_width_m=1.2, board_length_m=2.0)
+    room = RoomInput(
+        width=12.0,
+        length=1.10,
+        height=2.6,
+        brand=Manufacturer.PLACO,
+        model=WorkModel.TECHO,
+        assumptions=assumptions,
+    )
+    result = engine.calculate(room)[0]
+    ceiling = result.ceiling
+    assert ceiling is not None
+    # Evita el perfil único de 12 m; usa perfiles de 1,10 m a lo ancho.
+    assert ceiling.layout.profile_axis == "u"
+    assert ceiling.profile_splices == 0
+    positions = ceiling.layout.primary_positions
+    assert len(positions) == 23
+    assert abs(positions[0] - 0.5) < 1e-6
+    assert abs(positions[-1] - 11.5) < 1e-6
+    # Las testas de las placas (cada 2 m) caen sobre perfil.
+    for seam in (2.0, 4.0, 6.0, 8.0, 10.0):
+        assert any(abs(seam - pos) < 1e-6 for pos in positions)
+
+    f530 = _by_key(result, "perfil_placo_f530")
+    assert f530.purchase_qty == 12
+    assert abs(f530.theoretical - 25.3) < 1e-6
+    assert "empalme_placo_f530" not in {l.key for l in result.lines}
+    assert any(c.level is IssueLevel.OK and c.title == "Perfiles sin empalmes" for c in result.checks)
+
+    options = {o.axis: o for o in ceiling.orientations}
+    assert options["u"].profile_splices == 0
+    assert options["u"].board_pieces == 6
+    assert options["u"].profile_bars == 12
+    assert options["v"].profile_splices == 3
+    assert options["v"].board_pieces == 10
+    assert options["v"].profile_bars == 4
+
+    panel = ceiling.layout.layers[0]
+    rows = tuple(round(r, 6) for r in panel.rows)
+    assert rows == (2.0,) * 6
+    cols = [tuple(round(c, 6) for c in row) for row in panel.row_columns]
+    assert cols == [(1.1,)] * 6

@@ -38,8 +38,8 @@ explicativos en los campos y controles relevantes.
   número de placas, espesor, arriostramiento, aislamiento y huecos.
 - Despiece optimizado: primero se colocan **placas completas** y solo se corta
   el remate. En techos continuos se comparan las dos orientaciones de perfiles
-  (a lo largo / a lo ancho): la orientación se elige automáticamente para usar
-  menos barras de perfil y menos piezas de placa. La comparativa de
+  (a lo largo / a lo ancho): la orientación se elige automáticamente para evitar
+  empalmes y usar menos piezas de placa y menos perfiles. La comparativa de
   barras, empalmes, piezas de empalme y placas enteras se muestra en Resultados
   y Verificación. El contrapeo tipo ladrillo desplaza las filas alternas media
   placa (p. ej. 120-120 / 60-120-60), y también ≥400 mm entre capas/caras. Se

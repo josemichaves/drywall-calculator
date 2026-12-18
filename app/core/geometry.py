@@ -683,6 +683,8 @@ def build_ceiling_panels(
     rows_a = base_rows or full_board_columns(width, piece_v, min_piece, 0.0)
     cols_a = full_board_columns(length, piece_u, min_piece, 0.0)
     cols_b = full_board_columns(length, piece_u, min_piece, piece_u / 2.0)
+    if length <= piece_u + 1e-9:
+        cols_b = cols_a
     if not _is_staggered(cols_a, cols_b, min_stagger):
         forb = internal_seams(cols_a)
         for target in (max(ideal_stagger, min_stagger), min_stagger):

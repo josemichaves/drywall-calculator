@@ -577,7 +577,7 @@ def index() -> None:
                             ui.label(caption).classes('text-caption text-grey-7')
                         ui.label(
                             f"{result.ceiling.note} · Se usan placas completas y solo se corta el remate; la "
-                            "orientación se elige automáticamente para usar menos perfiles y placas. "
+                            "orientación se elige automáticamente evitando empalmes y usando menos placas. "
                             "Cada placa lleva su medida de corte en mm (ancho × largo)."
                         ).classes('text-caption text-grey-7')
                         for note in ceiling_notes(result.ceiling):

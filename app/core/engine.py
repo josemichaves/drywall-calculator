@@ -520,9 +520,10 @@ def _ceiling_orientation_auto(
 ):
     """Evalúa ambas orientaciones y elige la solicitada o la automática.
 
-    La elección es siempre automática y prioriza: menos barras de perfil ->
-    menos piezas/longitud de perfil -> menos piezas de placa -> más placas
-    enteras. Las dos alternativas se devuelven siempre para compararlas.
+    La elección es siempre automática y prioriza: menos empalmes -> menos
+    piezas de placa -> menos barras de perfil -> menos piezas/longitud de
+    perfil -> más placas enteras. Las dos alternativas se devuelven siempre
+    para compararlas.
     """
 
     candidates: list[tuple[object, str, CeilingOrientationOption]] = []
@@ -563,12 +564,12 @@ def _ceiling_orientation_auto(
     chosen = min(
         candidates,
         key=lambda c: (
+            c[2].profile_splices,
+            c[2].board_pieces,
             c[2].profile_bars,
             c[2].profile_pieces,
             round(c[2].profile_length_m, 6),
-            c[2].board_pieces,
             -c[2].full_boards,
-            c[2].profile_splices,
             0 if c[1] == "u" else 1,
         ),
     )
